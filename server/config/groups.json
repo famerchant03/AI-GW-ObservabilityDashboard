@@ -1,0 +1,5 @@
+{
+  "_note": "Optional manual overrides. Groups normally come from Entra ID automatically. Map identity (Entra oid, or 'key:<apiKeyId>') to a group here only for API keys or to override.",
+  "groups": {},
+  "identities": {}
+}

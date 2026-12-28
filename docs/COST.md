@@ -15,6 +15,26 @@ Each request span in Log Analytics carries `azure.ai_gateway.client.token.cost`,
 
 Set it as an app setting (`COST_FALLBACK=estimate`) or in `.env` locally. Restart the app to apply.
 
+### Mixing gateway prices and your own prices
+
+The choice is made per request, automatically:
+
+1. If the gateway logged a cost for the request, that cost is used (`gateway`).
+2. If it did not, the cost is estimated from your price table (`estimated`).
+
+So you get a mix by model without configuring anything per model:
+
+| Model | Gateway logs a cost? | Cost used |
+|---|---|---|
+| Model A (known to the gateway catalogue) | Yes | Gateway cost |
+| Model B (custom or not in the catalogue) | No | Your price from Settings > Cost fallback prices |
+
+To use this: set `COST_FALLBACK=estimate`, then enter prices only for the models the gateway does not price. Settings lists models "seen in logs but priced by default" so you can spot them. Models you leave out use the `default` price.
+
+Current limits:
+- You cannot force your own price for a model that the gateway already prices. The gateway cost always wins when present.
+- You cannot turn estimation on for one model only. `COST_FALLBACK` is a single switch; in `gateway` mode no model is estimated.
+
 ## Optional price table
 
 Only used in `estimate` mode, and for the token-type split on the Cost page (input, output, cache read, cache write), where the table supplies just the ratio and the total still equals the gateway cost.

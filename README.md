@@ -88,7 +88,7 @@ Copy `.env.example` for local use; on Azure set them as App Service application 
 
 Both are optional.
 
-- `pricing.json` (optional price table, USD per 1M tokens; placeholders). Only used when `COST_FALLBACK=estimate` and for the input/output/cache split on the Cost page. Cost itself comes from the gateway logs.
+- `pricing.json` (optional price table, USD per 1M tokens; placeholders). Only used when `COST_FALLBACK=estimate` and for the input/output/cache split on the Cost page. Cost itself comes from the gateway logs. In estimate mode, models the gateway prices use the gateway cost and models it does not price use your table, so you only enter prices for those ([details](docs/COST.md#mixing-gateway-prices-and-your-own-prices)).
 - `groups.json` (optional overrides, including API keys as `key:<id>`). Groups normally come from Entra.
 
 Edits made in Settings are saved under `DATA_DIR` and survive redeploys.

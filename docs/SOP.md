@@ -113,7 +113,7 @@ If a check is red, see section 8.
 
 | Task | How |
 |---|---|
-| Set real model prices | Settings > Price fallback (stored in `/home/data/pricing.json`) |
+| (Optional) Set model prices for estimate mode | Settings > Cost fallback prices (stored in `/home/data/pricing.json`); only used when `COST_FALLBACK=estimate`, see [COST.md](COST.md) |
 | Map API keys or override groups | Settings > Group overrides (`key:<id>` for API keys) |
 | Local break-glass admin | Settings > Local admin (stored hashed in `/home/data`) |
 | Release a new version | Push to `main` (pipeline deploys) or run the manual steps in section 4 |
@@ -131,7 +131,7 @@ If a check is red, see section 8.
 | Gateway / policies empty | Identity lacks *Reader* on the gateway, or wrong `AIGW_RESOURCE_ID` / `AIGW_API_VERSION` |
 | Names show as GUIDs, no groups | Graph permissions not consented, or `ENTRA_LOOKUP=false` |
 | Everyone sees only "My usage" | Roles not assigned in Enterprise applications, or `ADMIN_*` settings missing |
-| Costs are `$0` for a model | Gateway did not log cost; add the model to Settings > Price fallback |
+| Costs are `$0` for a model | The gateway did not log a cost for it. Optional: set `COST_FALLBACK=estimate` and add the model under Settings > Cost fallback prices ([COST.md](COST.md)) |
 | Prompts not visible | `PROMPTS_ENABLED=false`, user is not Admin, or the gateway is not logging prompts |
 | Settings lost after deploy | `DATA_DIR` / `/home/data` not writable; check the Settings page notice |
 

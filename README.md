@@ -32,7 +32,7 @@ Live (10s refresh), Overview, Cost analytics, Usage and chargeback, Users, Group
 | Requests, tokens, latency, traces, policy spans, prompts/responses | Log Analytics (`OTelSpans`, `OTelLogs`) |
 | Policies (cost, token, rate limits), aliases, models | Gateway ARM config (`AIGW_RESOURCE_ID`), read-only |
 | Names and groups | Entra ID via Microsoft Graph (`ENTRA_LOOKUP=true`); `server/config/groups.json` is an optional override |
-| Cost | Gateway-reported cost, else estimated from `server/config/pricing.json` |
+| Cost | Taken from the AI Gateway logs (`azure.ai_gateway.client.token.cost`). A price table is optional and only used in estimate mode ([docs/COST.md](docs/COST.md)) |
 
 A policy hit is a policy span with error status. Utilisation uses calendar-aligned UTC windows.
 
@@ -58,7 +58,9 @@ Set `USE_MOCK_DATA=true` to explore with synthetic data and no Azure access.
 | Document | Purpose |
 |---|---|
 | [docs/SOP.md](docs/SOP.md) | Manual step-by-step runbook: Entra app, RBAC, Web App, settings, validation, troubleshooting |
-| [docs/CICD.md](docs/CICD.md) | GitHub Actions pipeline: push to `main` updates the Azure App Service |
+| [docs/DEPLOY-AZURE.md](docs/DEPLOY-AZURE.md) | **Deploy to Azure**: Web App, managed identity, app settings, Deployment Center with GitHub |
+| [docs/CICD.md](docs/CICD.md) | Pipeline: push to `main` updates the Azure Web App; releases, rollback, troubleshooting |
+| [docs/COST.md](docs/COST.md) | How cost is calculated and the cost modes (`gateway` or `estimate`) |
 | [docs/WHITEPAPER.md](docs/WHITEPAPER.md) | Full explanation: architecture, data flow, Entra, tech stack, config reference, pitch guide ([Word version](docs/AI-Gateway-Observability-White-Paper.docx)) |
 | `deploy/setup.ps1` | Scripted version of the SOP (app registration, roles, Web App) |
 
@@ -78,16 +80,34 @@ Copy `.env.example` for local use; on Azure set them as App Service application 
 | `READER_ROLE`, `READER_OIDS`, `READER_GROUP_IDS` | Read-only access |
 | `ENTRA_LOOKUP`, `ENTRA_GROUP_IDS`, `ENTRA_GROUP_PREFIX` | Group and name lookup scope |
 | `PROMPTS_ENABLED`, `USERS_CAN_SEE_OWN_PROMPTS` | Prompt visibility (privacy) |
+| `COST_FALLBACK` | `gateway` (default: cost from gateway logs) or `estimate` (also price uncosted requests from the optional price table) |
 | `CACHE_TTL_SECONDS`, `PORT`, `USE_MOCK_DATA` | Runtime tuning and demo mode |
 | `DATA_DIR` | Folder for persisted settings (defaults to `/home/data` on App Service) |
 
 ## Config files (`server/config`)
 
-`pricing.json` (USD per 1M tokens; the values are placeholders, set your contract prices) and `groups.json` (optional overrides, including API keys as `key:<id>`). Edits made in Settings are saved under `DATA_DIR` and survive redeploys.
+Both are optional.
+
+- `pricing.json` (optional price table, USD per 1M tokens; placeholders). Only used when `COST_FALLBACK=estimate` and for the input/output/cache split on the Cost page. Cost itself comes from the gateway logs.
+- `groups.json` (optional overrides, including API keys as `key:<id>`). Groups normally come from Entra.
+
+Edits made in Settings are saved under `DATA_DIR` and survive redeploys.
+
+## How it works
+
+1. The AI Gateway emits OpenTelemetry spans and logs to Application Insights / Log Analytics (`OTelSpans`, `OTelLogs`).
+2. The API (Node/Express) runs KQL against the workspace using a managed identity (or `az login` locally) and caches results for `CACHE_TTL_SECONDS`.
+3. It reads policies, aliases and models from the gateway's ARM configuration (read-only) and resolves names and groups through Microsoft Graph.
+4. Each request is enriched with identity, group, model, tokens, latency, policy outcome and cost (from the gateway logs).
+5. The React UI calls the API with the user's Entra token. The API decides what each caller may see: admin, reader or self-service "My usage".
+6. Admins filter by multiple identities, groups, models and keys, and export PDF/CSV reports.
 
 ## Deploy and update
 
-Pushing to `main` builds and deploys to the Azure App Service through GitHub Actions (OIDC, no stored passwords). Tags `v*` publish a downloadable release zip. Set-up steps are in [docs/CICD.md](docs/CICD.md).
+Deployment is through **Azure Deployment Center** linked to this repository. Pushing to `main` builds and deploys to your Azure Web App with GitHub Actions and OIDC (no stored passwords). Tags `v*` publish a downloadable release zip.
+
+1. Follow [docs/DEPLOY-AZURE.md](docs/DEPLOY-AZURE.md) once to create the Web App and connect it in Deployment Center.
+2. After that, commit and push. The site updates itself. See [docs/CICD.md](docs/CICD.md).
 
 ## Repository layout
 
@@ -95,7 +115,7 @@ Pushing to `main` builds and deploys to the Azure App Service through GitHub Act
 server/   Node 22 + TypeScript + Express API (logs, ARM, Graph, auth, policy usage)
 web/      React + Vite admin UI and self-service portal
 deploy/   setup.ps1 (infra script), runtime-package.json (what runs on the host)
-docs/     SOP, CI/CD guide, white paper
+docs/     SOP, Deploy to Azure, CI/CD, cost, white paper
 .github/  build and deploy workflow
 ```
 

@@ -1,6 +1,6 @@
 # Deploy to Azure
 
-Run the dashboard on **Azure App Service** and keep it updated from this repository with **Deployment Center**. The app is read-only: it reads logs from Log Analytics and the gateway configuration from Azure, and never changes the gateway.
+Run the dashboard on **Azure App Service** and keep it updated from this repository with **GitHub Actions**. The app is read-only: it reads logs from Log Analytics and the gateway configuration from Azure, and never changes the gateway.
 
 ```
 GitHub (main) --Deployment Center / Actions--> Azure Web App --managed identity--> Log Analytics + gateway (ARM) + Microsoft Graph
@@ -15,7 +15,7 @@ GitHub (main) --Deployment Center / Actions--> Azure Web App --managed identity-
 | Azure subscription and permission to create a Web App | Hosting |
 | Log Analytics workspace that receives the AI Gateway logs | Data source |
 | Entra permission to create an app registration (and a Global/Privileged Role admin for consent) | Dashboard sign-in and name lookup |
-| Write access to this GitHub repository (or your fork) | Deployment Center links to it |
+| Write access to this GitHub repository (or your fork) | The workflow runs from it |
 
 ## 2. Create the Web App
 
@@ -55,14 +55,9 @@ Web App > **Settings > Environment variables > App settings**. Values live in Az
 
 The Entra app registration for sign-in (scope `access_as_user`, roles `Observability.Admin` and `Observability.Reader`, SPA redirect URI of the site) is described in [SOP.md](SOP.md) section 2.
 
-## 5. Connect GitHub with Deployment Center
+## 5. Connect GitHub (CI/CD)
 
-1. Web App > **Deployment Center**.
-2. **Source**: GitHub. Sign in and authorize.
-3. Organization `msft-common-demos`, repository `AI-GW-ObservabilityDashboard`, branch `main`.
-4. **Authentication**: User-assigned identity (OIDC). **Workflow option**: Use available workflow > `deploy.yml`.
-5. **Save**. Azure creates the identity, the trust to branch `main`, the role on the Web App, and GitHub secrets.
-6. Finish the reconcile steps (secret names and the `AZURE_WEBAPP_NAME` variable) in [CICD.md](CICD.md#one-time-setup-azure-deployment-center-recommended).
+Follow [CICD.md](CICD.md#one-time-setup-azure-portal-about-10-minutes): create an Entra app with a GitHub federated credential for branch `main`, give it **Website Contributor** on the Web App, then add the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and the variable `AZURE_WEBAPP_NAME` to the repository. Deployment Center is an alternative described there.
 
 From now on every push to `main` updates the site.
 
@@ -85,4 +80,4 @@ Troubleshooting is in [CICD.md](CICD.md#troubleshooting) and [SOP.md](SOP.md).
 
 ## Customer environments
 
-Nothing is hard-coded to one tenant. A customer forks the repository, creates their own Web App, sets the settings above, and connects their fork in Deployment Center. Data access uses their managed identity, so no keys are shared.
+Nothing is hard-coded to one tenant. A customer forks the repository, creates their own Web App, sets the settings above, and follows [CICD.md](CICD.md) to connect their fork. Data access uses their managed identity, so no keys are shared.

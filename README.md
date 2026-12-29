@@ -58,7 +58,7 @@ Set `USE_MOCK_DATA=true` to explore with synthetic data and no Azure access.
 | Document | Purpose |
 |---|---|
 | [docs/SOP.md](docs/SOP.md) | Manual step-by-step runbook: Entra app, RBAC, Web App, settings, validation, troubleshooting |
-| [docs/DEPLOY-AZURE.md](docs/DEPLOY-AZURE.md) | **Deploy to Azure**: Web App, managed identity, app settings, Deployment Center with GitHub |
+| [docs/DEPLOY-AZURE.md](docs/DEPLOY-AZURE.md) | **Deploy to Azure**: Web App, managed identity, app settings, GitHub connection |
 | [docs/CICD.md](docs/CICD.md) | Pipeline: push to `main` updates the Azure Web App; releases, rollback, troubleshooting |
 | [docs/COST.md](docs/COST.md) | How cost is calculated and the cost modes (`gateway` or `estimate`) |
 | [docs/WHITEPAPER.md](docs/WHITEPAPER.md) | Full explanation: architecture, data flow, Entra, tech stack, config reference, pitch guide ([Word version](docs/AI-Gateway-Observability-White-Paper.docx)) |
@@ -104,9 +104,9 @@ Edits made in Settings are saved under `DATA_DIR` and survive redeploys.
 
 ## Deploy and update
 
-Deployment is through **Azure Deployment Center** linked to this repository. Pushing to `main` builds and deploys to your Azure Web App with GitHub Actions and OIDC (no stored passwords). Tags `v*` publish a downloadable release zip.
+Deployment is a GitHub Actions workflow that signs in to Azure with an Entra app (OIDC). Pushing to `main` builds and deploys to your Azure Web App with GitHub Actions and OIDC (no stored passwords). Tags `v*` publish a downloadable release zip.
 
-1. Follow [docs/DEPLOY-AZURE.md](docs/DEPLOY-AZURE.md) once to create the Web App and connect it in Deployment Center.
+1. Follow [docs/DEPLOY-AZURE.md](docs/DEPLOY-AZURE.md) once to create the Web App, then [docs/CICD.md](docs/CICD.md) to connect GitHub (Entra app, secrets, `AZURE_WEBAPP_NAME` variable).
 2. After that, commit and push. The site updates itself. See [docs/CICD.md](docs/CICD.md).
 
 ## Repository layout

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MultiSelect, ReportCtx } from "./components/ui";
+import { Logo } from "./components/Logo";
 import { exportPageCsv, exportPagePdf } from "./report";
 import { api, DEFAULT_FILTERS, FilterCtx, FilterState, Meta, NavCtx, RANGE_PRESETS } from "./lib";
 import Live from "./pages/Live";
@@ -69,7 +70,7 @@ export default function App({ me }: { me?: { name: string; admin: boolean; reade
       <NavCtx.Provider value={{ openIdentity, refreshMeta: () => setTick((x) => x + 1) }}>
       <div className="shell">
         <nav className="side">
-          <div className="brand">◈ AI Gateway<br /><span>Observability</span></div>
+          <div className="brand" style={{ display: "flex", alignItems: "center", gap: 10 }}><Logo size={30} /><div>AI Gateway<br /><span>Observability</span></div></div>
           {me && <div className="whoami small">{me.name}<br /><span className="muted">{me.admin ? "Admin" : "Reader (no prompts)"}</span></div>}
           {PAGES.filter(([k]) => !(readerOnly && (k === "settings" || k === "me"))).map(([k, ico, label]) => (
             <button key={k} className={page === k ? "on" : ""} onClick={() => setPage(k)}><span>{ico}</span>{label}</button>

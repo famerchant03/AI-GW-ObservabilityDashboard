@@ -238,7 +238,33 @@ function barChart(doc: jsPDF, cols: Col[], rows: any[], y: number): number {
 }
 
 function table(doc: jsPDF, cols: Col[], rows: any[], y: number) {
-  const dense = cols.length > 8;
+  const avail = doc.internal.pageSize.getWidth() - 80;
+  const fs = cols.length > 8 ? 7 : 8;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(fs);
+  const tw = (s: string) => doc.getTextWidth(s);
+  const widths = cols.map((c, i) => {
+    const head = Math.max(...clean(c.label).split(" ").map(tw), 0);
+    const body = Math.max(...rows.map((r) => tw(clean(cell(c, r)))), 0);
+    return Math.ceil(Math.max(head, Math.min(body, i === 0 ? 150 : 170))) + 14;
+  });
+  // Split into column groups (first column repeated) so nothing gets squeezed
+  const groups: number[][] = [];
+  let cur: number[] = [0], used = widths[0];
+  for (let i = 1; i < cols.length; i++) {
+    if (cur.length > 1 && used + widths[i] > avail) { groups.push(cur); cur = [0]; used = widths[0]; }
+    cur.push(i); used += widths[i];
+  }
+  groups.push(cur);
+  groups.forEach((g, gi) => {
+    const start = gi === 0 ? y : lastY(doc) + 14;
+    tableGroup(doc, g.map((i) => cols[i]), g.map((i) => widths[i]), rows, start, fs, avail);
+  });
+}
+
+function tableGroup(doc: jsPDF, cols: Col[], widths: number[], rows: any[], y: number, fs: number, avail: number) {
+  const total = widths.reduce((a, b) => a + b, 0);
+  const grow = total < avail ? (avail - total) / widths.length : 0;
+  const dense = fs < 8;
   autoTable(doc, {
     startY: y,
     margin: { left: 40, right: 40, top: 44, bottom: 42 },
@@ -249,7 +275,7 @@ function table(doc: jsPDF, cols: Col[], rows: any[], y: number) {
     styles: { fontSize: dense ? 7 : 8, cellPadding: { top: 5, bottom: 5, left: 6, right: 6 }, textColor: C.ink, overflow: "linebreak", lineColor: C.line, lineWidth: { bottom: 0.4 } as any },
     headStyles: { fillColor: C.navy, textColor: 255, fontStyle: "bold", fontSize: dense ? 7 : 8 },
     alternateRowStyles: { fillColor: C.zebra },
-    columnStyles: Object.fromEntries(cols.map((c, i) => [i, { halign: c.align === "right" ? "right" : "left" }])),
+    columnStyles: Object.fromEntries(cols.map((c, i) => [i, { halign: c.align === "right" ? "right" : "left", cellWidth: widths[i] + grow }])),
     didParseCell: (d) => {
       if (d.section === "head" && cols[d.column.index]?.align === "right") d.cell.styles.halign = "right";
       if (d.section === "body" && cols[d.column.index]?.align !== "right") {
